@@ -3,7 +3,7 @@
 # Использование: bash scripts/acceptance.sh [base_url]
 set -euo pipefail
 
-BASE="${1:-http://localhost:3000}"
+BASE="${1:-http://localhost:3001}"
 pass=0
 fail=0
 
@@ -40,10 +40,14 @@ fi
 
 check "missing 404" 404 "$(code "$BASE/api/posts/no-such-id")"
 
-if curl -sN --max-time 2 "$BASE/api/chat/stream" | grep -qm1 'data: {"type":"ready"}'; then
+# SSE держит соединение открытым. Тайм-аут curl (28) допустим только после ready.
+curl_status=0
+sse=$(curl -fsN --max-time 2 "$BASE/api/chat/stream") || curl_status=$?
+if [[ $curl_status == 0 || $curl_status == 28 ]] &&
+   grep -Fxq 'data: {"type":"ready"}' <<< "$sse"; then
   echo "  ✓ SSE ready"; pass=$((pass + 1))
 else
-  echo "  ✗ SSE ready"; fail=$((fail + 1))
+  echo "  ✗ SSE ready (curl=$curl_status)"; fail=$((fail + 1))
 fi
 
 echo "Итог: pass=$pass fail=$fail"
