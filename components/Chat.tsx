@@ -12,18 +12,46 @@ export function Chat() {
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     const source = new EventSource('/api/chat/stream');
+
+    async function loadHistory() {
+      try {
+        const response = await fetch('/api/chat', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error();
+        const history: Message[] = await response.json();
+
+        // Пока загружалась история, часть сообщений могла прийти по SSE.
+        setMessages(current => {
+          const unique = new Map([...history, ...current].map(m => [m.id, m]));
+          return Array.from(unique.values()).sort(
+            (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)
+          );
+        });
+      } catch {
+        if (!controller.signal.aborted) setError('Не удалось загрузить историю чата');
+      }
+    }
+
     source.onopen = () => setStatus('online');
     source.onerror = () => setStatus('offline');
     source.onmessage = (event) => {
       const data = JSON.parse(event.data) as
         | { type: 'ready' }
-        | { type: 'message' } & Message;
-      if (data.type === 'message') {
-        setMessages((prev) => [...prev, data as Message]);
+        | ({ type: 'message' } & Message);
+      if (data.type === 'ready') {
+        void loadHistory();
+      } else if (data.type === 'message') {
+        setMessages(prev => prev.some(m => m.id === data.id) ? prev : [...prev, data]);
       }
     };
-    return () => source.close();
+    return () => {
+      controller.abort();
+      source.close();
+    };
   }, []);
 
   useEffect(() => {
