@@ -73,6 +73,45 @@ button:disabled {
   padding: 0;
 }
 
+#posts {
+  scroll-margin-top: 16px;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 24px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination a {
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  text-decoration: none;
+}
+
+.pagination a:hover {
+  background: #1d4ed8;
+}
+
+.pagination button:disabled {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+@media (max-width: 470px) {
+  .pagination span {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+}
+
 .muted {
   color: #616e7c;
 }

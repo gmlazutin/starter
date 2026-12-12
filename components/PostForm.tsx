@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 const empty = { title: '', body: '', author: '' };
 
-export function PostForm() {
+export function PostForm({ limit, offset }: { limit: number; offset: number }) {
   const router = useRouter();
   const [form, setForm] = useState(empty);
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +26,7 @@ export function PostForm() {
         throw new Error(data.error ?? `HTTP ${res.status}`);
       }
       setForm(empty);
+      if (offset > 0) router.replace(`/?limit=${limit}&offset=0`);
       router.refresh();
     } catch (e) {
       setError((e as Error).message);
