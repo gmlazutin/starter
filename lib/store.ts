@@ -65,3 +65,28 @@ export async function createMessage(input: {
   );
   return rows[0] as Message;
 }
+
+export async function listPostsPage(
+  { limit, offset }: { limit: number; offset: number }
+) {
+  await ensureDb();
+
+  const posts = await pool.query<Post>(
+    `SELECT ${POST_COLUMNS}
+     FROM posts
+     ORDER BY created_at DESC, id DESC
+     LIMIT $1 OFFSET $2`,
+    [limit, offset]
+  );
+
+  const count = await pool.query(
+    'SELECT COUNT(*) AS total FROM posts'
+  );
+
+  return {
+    items: posts.rows,
+    total: Number(count.rows[0].total),
+    limit,
+    offset,
+  };
+}
